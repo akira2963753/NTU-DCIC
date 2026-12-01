@@ -1,0 +1,549 @@
+\documentclass[12pt,a4paper]{report}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[lining]{ebgaramond}
+\usepackage[cmintegrals,cmbraces]{newtxmath}
+\usepackage{microtype}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{etoolbox}
+\usepackage{enumitem}
+\usepackage{makecell}
+\usepackage{subcaption}
+\graphicspath{{./fig/}}
+
+% Page layout
+\geometry{
+    left=1.8cm,
+    right=1.8cm,
+    top=2.2cm,
+    bottom=2.2cm
+}
+
+% Color definitions
+\definecolor{crimson}{RGB}{153, 0, 0}
+
+% Hyperlink settings
+\hypersetup{
+    colorlinks=true,
+    linkcolor=crimson,
+    urlcolor=crimson,
+    citecolor=crimson
+}
+
+\tolerance=2000
+\emergencystretch=2em
+
+% Chapter/section title formatting
+\usepackage{titlesec}
+\titleformat{\chapter}{\normalfont\huge\bfseries}{}{0pt}{}[\vspace{0.3em}]
+\titlespacing*{\chapter}{0pt}{0pt}{14pt}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{1em}{}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+% Float spacing
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{0pt}
+\captionsetup[figure]{skip=5pt, belowskip=2pt}
+\captionsetup[table]{skip=2pt}
+\BeforeBeginEnvironment{figure}{\vspace{4pt}}
+\AfterEndEnvironment{figure}{\vspace{2pt}}
+\AfterEndEnvironment{table}{\vspace{-6pt}}
+
+% Question box: \question{text}
+\newcommand{\question}[1]{%
+    \hrule
+    \vspace{0.2cm}
+    #1
+    \vspace{0.2cm}
+    \hrule
+    \vspace{0.5cm}
+}
+
+\begin{document}
+
+\pagestyle{plain}
+
+% ─────────────────────────────────────────────
+%  Cover Page
+% ─────────────────────────────────────────────
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+
+{\fontsize{28}{34}\selectfont\bfseries Digital Communication IC Design\par}
+\vspace{0.6em}
+{\fontsize{20}{26}\selectfont\bfseries Homework 5\par}
+
+\vspace{1.5cm}
+\textcolor{crimson}{\rule{0.6\linewidth}{1.2pt}}
+\vspace{1.5cm}
+
+{\large\bfseries Student ID}\par
+\vspace{0.4em}
+{\large M11407439}\par
+
+\vspace{0.8em}
+
+{\large\bfseries Name}\par
+\vspace{0.4em}
+{\large MING-HONG, LIN}\par
+
+\vspace{2cm}
+
+{\large\bfseries Development Environment}\par
+\vspace{0.8em}
+\begin{tabular}{rl}
+    \textbf{Language} & MATLAB R2025b \\[4pt]
+    \textbf{AI Tool}  & Claude Opus 5.5 \\
+\end{tabular}
+
+\vfill
+
+\textcolor{crimson}{\rule{0.6\linewidth}{0.6pt}}\par
+\vspace{0.5em}
+{\small Due Date: 2026/12/09}
+
+\end{titlepage}
+
+% ─────────────────────────────────────────────
+%  Table of Contents
+% ─────────────────────────────────────────────
+\tableofcontents
+\newpage
+
+
+% ─────────────────────────────────────────────
+\chapter{Setup and Code Organization}
+% ─────────────────────────────────────────────
+All code is in \texttt{01\_src}. The MATLAB scripts \texttt{q1.m} to \texttt{q3.m}, one per question, and the data
+files \texttt{HW5-1.mat}, \texttt{HW5-2.mat} and \texttt{HW5-3-1.mat} are in \texttt{00\_MATLAB}. The plot helpers are
+in \texttt{00\_MATLAB/plot\_util}. Every number in this report comes from the console output of the scripts. Sample
+indices start from 1 for time-domain signals and subcarrier indices start from 0, as in the homework.
+
+Q1 uses the corrected CFO $\epsilon = 6.7$ announced by the TA, instead of the $7.7$ printed in the homework.
+
+% TODO: Q3(d)-(h) hardware chapters
+
+\newpage
+
+% ─────────────────────────────────────────────
+\chapter{Q1 — Ambiguity of CFO Estimation}
+% ─────────────────────────────────────────────
+\question{Assume that there are 32 samples in cyclic prefix ($N_g = 32$) and the FFT size is 128 ($N = 128$). The
+first OFDM symbol is a preamble which has identical four repetitions, and then three normal OFDM symbols follow the
+preamble (\texttt{HW5-1.mat}). Assume that zero signals are received before and after the waveform. Given that the
+signal in variable ``OFDMTx'' is $x_n$ for $n = 1, \ldots, 640$, the received signal suffers carrier frequency offset
+$\Delta f = \epsilon f_{sub} = \epsilon/(NT_s)$ and is expressed as $y_n = x_n e^{j2\pi(\Delta f)nT_s}$. Now, let
+$\epsilon = 6.7$.}
+
+\texttt{OFDMTx} has 640 samples, four symbols of $N_g + N = 160$ samples. The script confirms that the preamble,
+CP included, is periodic with period $N/4 = 32$, and that each normal symbol has a valid CP. Since
+$\Delta f\,T_s = \epsilon/N$, the received signal is
+\begin{equation}
+    y_n = x_n\, e^{j2\pi\epsilon n/N}, \qquad n = 1, \ldots, 640,
+\end{equation}
+and $y_n = 0$ outside this range. Both settings below use the same estimator
+\begin{equation}
+    c(n) = \sum_{r=0}^{R-1} y_{n-r}\,y^*_{n-r-L}, \qquad \Phi_{DC}(n) = |c(n)|, \qquad
+    \hat n_{DC} = \arg\max_n \Phi_{DC}(n), \qquad
+    \hat\epsilon = \frac{N}{2\pi L}\,\angle c(\hat n_{DC}).
+\end{equation}
+The script evaluates $c(n)$ as a length-$R$ moving sum of $y_n y^*_{n-L}$, for $n = 1, \ldots, 640 + R$ so that the
+trailing edge is visible.
+
+\section{(a) $\Phi_{DC}$ with $R = 96$, $L = 64$}
+
+\question{Generate $y_n$ by yourself. Please draw magnitude of the delay and correlate result $\Phi_{DC}(m)$ by setting
+$R = 96$ and $L = 64$ where $\Phi_{DC}(n) = |\sum_{r=0}^{R-1} y_{n-r}y^*_{n-r-L}|$. If a decision is made according to
+$\hat n_{DC} = \arg\max \Phi_{DC}(n)$, what's the result? (5\%)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{q1a.pdf}
+    \caption{$\Phi_{DC}(n)$ for $R = 96$, $L = 64$}
+\end{figure}
+
+The decision is $\hat n_{DC} = 160$ with $\Phi_{DC}(160) = 30.0000$. This is the last sample of the preamble.
+
+The CFO multiplies every product by the same phase:
+\begin{equation}
+    y_{n-r}\,y^*_{n-r-L} = x_{n-r}\,x^*_{n-r-L}\,e^{j2\pi\epsilon L/N},
+\end{equation}
+so $\Phi_{DC}$ is the same as without CFO. At $n = 160$ the window covers $y_{65}, \ldots, y_{160}$ and the delayed
+window covers $y_1, \ldots, y_{96}$. All of these samples are in the preamble, and the lag 64 is a multiple of the
+period 32, so every product equals $|x_{n-r}|^2$ times the CFO phase. The sum is then $R$ times the average preamble
+power, $96 \times 0.3125 = 30$. For $n < 160$ the delayed window starts before sample 1, where $y_n = 0$, so fewer
+terms contribute: $\Phi_{DC}$ is 0 up to $n = L = 64$ and then rises. For $n > 160$ the window takes in data samples,
+which do not repeat with lag 64, so $\Phi_{DC}$ falls until $n = 160 + R = 256$, where only data remain.
+
+\section{(b) CFO Estimate with $L = 64$}
+
+\question{From (a), please calculate $\hat\epsilon = \frac{NT_s}{2\pi LT_s}\angle\big(\sum_{r=0}^{R-1}
+y_{\hat n_{DC}-r}\,y^*_{\hat n_{DC}-r-L}\big)$. What is your estimation result? (5\%)}
+
+\begin{equation}
+    \hat\epsilon = \frac{128}{2\pi \times 64}\,\angle c(160) = \mathbf{0.7000}.
+\end{equation}
+The true phase is $2\pi\epsilon L/N = 2\pi \times 3.35$, but $\angle(\cdot)$ only returns values in $(-\pi, \pi]$, i.e.\
+$2\pi \times 0.35$, which gives $\hat\epsilon = 2 \times 0.35 = 0.7$.
+
+\section{(c) $\Phi_{DC}$ with $R = 128$, $L = 32$}
+
+\question{If L is changed to 32 and R is set to 128, please draw magnitude of the delay and correlate result
+$\Phi_{DC}(m)$. If a decision is made according to $\hat n_{DC} = \arg\max \Phi_{DC}(n)$, what's the result? (5\%)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{q1c.pdf}
+    \caption{$\Phi_{DC}(n)$ for $R = 128$, $L = 32$}
+\end{figure}
+
+The decision is again $\hat n_{DC} = 160$, now with $\Phi_{DC}(160) = 40.0000 = 128 \times 0.3125$. The lag 32 is
+still a multiple of the period, and at $n = 160$ the windows $y_{33}, \ldots, y_{160}$ and $y_1, \ldots, y_{128}$
+both lie inside the preamble. $\Phi_{DC}$ starts rising at $n = L + 1 = 33$ and falls back to the data level at
+$n = 160 + R = 288$.
+
+\section{(d) CFO Estimate with $L = 32$}
+
+\question{From (c), please calculate $\hat\epsilon = \frac{NT_s}{2\pi LT_s}\angle\big(\sum_{r=0}^{R-1}
+y_{\hat n_{DC}-r}\,y^*_{\hat n_{DC}-r-L}\big)$. What is your estimation result now? (5\%)}
+
+\begin{equation}
+    \hat\epsilon = \frac{128}{2\pi \times 32}\,\angle c(160) = \mathbf{-1.3000}.
+\end{equation}
+Here $2\pi\epsilon L/N = 2\pi \times 1.675$, which wraps to $2\pi \times (-0.325)$, so
+$\hat\epsilon = 4 \times (-0.325) = -1.3$.
+
+\section{(e) Explanation and Correction}
+
+\question{How to explain the different estimation results in Q1(b) and Q1(d)? (5\%) Are they correct or incorrect? If
+they are incorrect, what should we do? (5\%)}
+
+\subsection{Why the Two Results Differ}
+
+Since $\angle(\cdot) \in (-\pi, \pi]$, the estimator can only return values with $|\hat\epsilon| \le N/(2L)$. A CFO
+outside this range is folded back by a multiple of $N/L$:
+\begin{equation}
+    \hat\epsilon = \epsilon - \frac{N}{L}\,\mathrm{round}\!\Big(\frac{\epsilon L}{N}\Big).
+\end{equation}
+
+\begin{table}[H]
+\centering
+\caption{CFO Estimates for $\epsilon = 6.7$}
+\setlength{\tabcolsep}{10pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{cccccc}
+\toprule
+Setting & $\epsilon L/N$ & Range $|\epsilon| < N/(2L)$ & Period $N/L$ & $\hat\epsilon$ & $\epsilon - \hat\epsilon$ \\
+\midrule
+(b) $R = 96$, $L = 64$ & 3.350 & 1 & 2 & $0.7$ & $6 = 3 \times 2$ \\
+(d) $R = 128$, $L = 32$ & 1.675 & 2 & 4 & $-1.3$ & $8 = 2 \times 4$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two settings fold the same CFO with different periods, 2 and 4, so they give different results. A larger $L$
+gives a more accurate phase in the presence of noise, but a smaller acquisition range.
+
+\subsection{Are They Correct?}
+
+Both are incorrect. The true CFO 6.7 is outside both acquisition ranges ($\pm 1$ and $\pm 2$), so each estimate is only
+the fractional part of the CFO modulo $N/L$. Compensating with either value would leave a residual CFO of 6 or 8
+subcarrier spacings, which shifts every subcarrier onto another one.
+
+Using an even smaller $L$ does not help here. Covering $|\epsilon| = 6.7$ needs $L < N/(2 \times 6.7) = 9.55$, but the
+preamble only repeats with period 32, so $L = 32$ is the smallest usable lag.
+
+\subsection{What We Should Do}
+
+Estimate the CFO in two steps:
+\begin{enumerate}[label=(\arabic*)]
+    \item Fractional part in the time domain: $\hat\epsilon_f = -1.3$ from (d), which is exact modulo 4.
+    \item Integer part in the frequency domain: remove $\hat\epsilon_f$, take the FFT of the preamble body
+    $y_{33}, \ldots, y_{160}$, and find the cyclic shift $d$ that best matches the known preamble spectrum
+    $X_k = \mathrm{FFT}\{x_{33}, \ldots, x_{160}\}$:
+    \begin{equation}
+        J(d) = \Big|\sum_{k=0}^{N-1} Y_k\,X^*_{(k-d) \bmod N}\Big|, \qquad \hat d = \arg\max_d J(d),
+        \qquad \hat\epsilon = \hat\epsilon_f + \hat d .
+    \end{equation}
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{q1e.pdf}
+    \caption{Integer CFO Metric $J(d)$ after Removing $\hat\epsilon_f = -1.3$}
+\end{figure}
+
+The preamble repeats every 32 samples, so $X_k$ is non-zero only on $k = 0, 4, 8, \ldots$, and $J(d) = 0$ unless $d$
+is a multiple of 4. This matches step (1), which leaves a residual that is a multiple of $N/L = 4$. The maximum is
+$J(8) = 5120$, which equals $\sum_k |X_k|^2$, i.e.\ a perfect match. The next largest is $J(16) = 2179.76$, so the
+decision has a wide margin. The final estimate is
+\begin{equation}
+    \hat\epsilon = -1.3 + 8 = \mathbf{6.7000},
+\end{equation}
+equal to the true CFO.
+
+\newpage
+
+% ─────────────────────────────────────────────
+\chapter{Q2 — Channel Estimation with a Zadoff-Chu Sequence}
+% ─────────────────────────────────────────────
+\question{Assume that a Zadoff-Chu sequence with $N = 31$ and $u = 11$ is used in the long preamble. User data contains
+uniformly-distributed random variables from $\{+1, -1\}$. Then, the transmitted signals propagate through a multi-path
+fading channel. Use the variable ``RxSignal1'' for design 1 (one long preamble, then user data) and ``RxSignal2'' for
+design 2 (two long preambles, then user data). Assume that zero signals are received before and after the waveform
+without noise.}
+
+\texttt{RxSignal1} has 134 samples and \texttt{RxSignal2} has 165, which fit $31 + 100 + 3$ and $62 + 100 + 3$: one
+or two preambles, 100 data symbols, and a tail of 3 samples from a 4-tap channel. The Zadoff-Chu sequence is
+\begin{equation}
+    s_p = e^{-j\pi u(p+1)p/N}, \qquad N = 31,\ u = 11 .
+\end{equation}
+Since $N$ is odd, $s_p$ is periodic in $p$ with period $N$, so $s_{p+q}$ is evaluated directly from this formula. Its
+periodic autocorrelation is ideal (CAZAC):
+\begin{equation}
+    \frac{1}{N}\sum_{p=0}^{N-1} s_{p+\tau}\,s^*_p = \delta[\tau \bmod N].
+    \label{eq:cazac}
+\end{equation}
+
+\section{(a) Correlation Output with $q = 0$}
+
+\question{Assume that the channel impulse response has 4 taps, $h[n] = \sum_{r=0}^{3} h_r\delta[n - r]$. Given the
+received signal $z_{m,v}$ (= RxSignal $v$) for $m = 1, 2, \ldots$, write a program to perform channel correlation
+\[ g_v[m] = \frac{1}{N}\sum_{p=0}^{N-1} z_{m+p,v}\,s^*_{p+q} . \]
+Show the magnitude of two correlation outputs for $m = 1, 2, \ldots, 70$ and $q = 0$. (10\%)}
+
+The script builds the $70 \times 31$ matrix of windows $z_{m+p,v}$ and multiplies it by the vector $s^*_{p+q}/N$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{q2a.pdf}
+    \caption{$|g_1[m]|$ and $|g_2[m]|$ for $m = 1 \sim 70$, $q = 0$ (red: outputs that equal a channel tap exactly)}
+    \label{fig:q2a}
+\end{figure}
+
+Both designs show large values at $m = 1 \sim 4$. Design 2 is exactly 0 for $m = 5 \sim 31$ and has a second group at
+$m = 32 \sim 35$. For $m \ge 36$ both outputs correlate the ZC sequence with random data, giving noise-like values.
+
+\section{(b) Correct Channel Coefficients}
+
+\question{Now, you have a few non-zero values because of no noise, which values are correct for channel estimation
+(note that only some channel coefficients are correct if $q = 0$)? Please change to proper setting of $q$ to derive
+correct estimation of $h_r$ for $r = 0, 1, \ldots, 3$. Write down the complex value $h_r$. (10\%) Explain your
+judgement. (10\%)}
+
+\subsection{When Is $g_v[m]$ Exact?}
+
+With transmitted samples $t_n$, the received signal is $z_m = \sum_{r=0}^{3} h_r t_{m-r}$, so
+\begin{equation}
+    g_v[m] = \sum_{r=0}^{3} h_r \cdot \frac{1}{N}\sum_{p=0}^{N-1} t_{m+p-r}\,s^*_{p+q}.
+\end{equation}
+If every $t_{m+p-r}$ in this sum is a preamble sample, then $t_{m+p-r} = s_{m+p-r-1}$ (with the period-$N$ index),
+and \eqref{eq:cazac} keeps exactly one tap:
+\begin{equation}
+    g_v[m] = h_r, \qquad r \equiv m - 1 - q \pmod N .
+    \label{eq:gexact}
+\end{equation}
+This needs $t_{m+p-r}$ inside the preamble part for all $p = 0, \ldots, 30$ and $r = 0, \ldots, 3$:
+\begin{itemize}
+    \item Design 1 (preamble at $n = 1 \sim 31$): $m - 3 \ge 1$ and $m + 30 \le 31$, which has no solution. Small
+    $m$ reaches the zeros before the frame and large $m$ reaches the data, so no output is exact.
+    \item Design 2 (preamble at $n = 1 \sim 62$): $m - 3 \ge 1$ and $m + 30 \le 62$, i.e.\ $4 \le m \le 32$. The first
+    preamble acts as a cyclic prefix for the second one.
+\end{itemize}
+
+\subsection{Which Values Are Correct with $q = 0$}
+
+With $q = 0$, \eqref{eq:gexact} gives $r = m - 1 \bmod 31$ on $4 \le m \le 32$. Only $m = 4$ ($r = 3$) and $m = 32$
+($r = 31 \equiv 0$) hit a channel tap; $m = 5 \sim 31$ give $r = 4 \sim 30$, where the channel is zero. This explains
+the zero region of design 2 in Figure~\ref{fig:q2a}. Table~\ref{tab:q2q0} compares the large outputs with the true taps from
+the next subsection.
+
+\begin{table}[H]
+\centering
+\caption{Outputs with $q = 0$ Compared with $h_r$, $r = (m - 1) \bmod 31$}
+\label{tab:q2q0}
+\setlength{\tabcolsep}{9pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{ccccccc}
+\toprule
+ & \multicolumn{2}{c}{Design 1} & \multicolumn{2}{c}{Design 2} & & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+$m$ & $|g_1[m]|$ & $|g_1[m] - h_r|$ & $|g_2[m]|$ & $|g_2[m] - h_r|$ & Tap & Design 2 correct? \\
+\midrule
+1  & 0.7260 & 0.1902 & 0.7260 & 0.1902 & $h_0$ & No \\
+2  & 0.6341 & 0.1039 & 0.6341 & 0.1039 & $h_1$ & No \\
+3  & 0.9875 & 0.0174 & 1.0366 & 0.0592 & $h_2$ & No \\
+4  & 1.7229 & 0.1140 & 1.8359 & 0.0000 & $h_3$ & \textbf{Yes} \\
+32 & --     & --     & 0.9157 & 0.0000 & $h_0$ & \textbf{Yes} \\
+33 & --     & --     & 0.7068 & 0.0000 & $h_1$ & By chance \\
+34 & --     & --     & 0.9287 & 0.0530 & $h_2$ & No \\
+35 & --     & --     & 1.7229 & 0.1140 & $h_3$ & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+So with $q = 0$ only $g_2[4] = h_3$ and $g_2[32] = h_0$ are correct. $g_2[33]$ is outside $4 \le m \le 32$: at $p = 30$
+it reads the first data symbol. That symbol happens to be $+1 = s_0$, the value the preamble would have there, so the
+output is exact only by chance. All design-1 outputs are wrong.
+
+\subsection{Proper $q$ and Channel Estimate}
+
+To get all four taps from design 2, every $m = q + 1 + r$, $r = 0, \ldots, 3$, must lie in $[4, 32]$, i.e.\
+$3 \le q \le 28$. I use $q = 3$, the smallest choice, so the taps appear in order at $m = 4 \sim 7$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{q2b.pdf}
+    \caption{$|g_2[m]|$ with $q = 3$; $g_2[4 \sim 7] = h_0 \sim h_3$}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Channel Estimate from Design 2, $q = 3$}
+\setlength{\tabcolsep}{14pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{cccc}
+\toprule
+Tap & $m$ & $h_r$ & $|h_r|$ \\
+\midrule
+$h_0$ & 4 & $+0.1609 - 0.9014j$ & 0.9157 \\
+$h_1$ & 5 & $-0.6151 + 0.3481j$ & 0.7068 \\
+$h_2$ & 6 & $-0.2390 + 0.9480j$ & 0.9776 \\
+$h_3$ & 7 & $+0.6150 - 1.7299j$ & 1.8359 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Check.} The first 31 samples of design 1 and the first 62 samples of design 2 depend only on the preamble.
+Filtering the known preamble(s) with this $h$ reproduces those samples with a maximum error of $1.0 \times 10^{-13}$
+for both designs, so the estimate is exact.
+
+\newpage
+
+% ─────────────────────────────────────────────
+\chapter{Q3 — Pilot-Based Channel Estimation and Equalization}
+% ─────────────────────────────────────────────
+\question{\texttt{HW5-3-1.mat} contains three received time-domain OFDM waveforms of 160 samples (OFDMRx1, OFDMRx2,
+OFDMRx3). Among them, the first 32 samples are the cyclic prefix, and the remaining 128 samples are processed by FFT.
+Please apply FFT by yourself to derive the frequency domain data $Y_k^{(1)}$, $Y_k^{(2)}$, $Y_k^{(3)}$. 16-QAM
+constellation is adopted at the non-zero subcarriers.}
+
+For each waveform the script drops samples 1--32 and applies a 128-point FFT to samples 33--160. Subcarrier $k$ is
+element $k + 1$ of the FFT output.
+
+\section{(a) Channel Response from OFDMRx1}
+
+\question{For OFDMRx1, assume the even-indexed subcarriers are modulated by $3 - j$, and the odd-indexed subcarriers
+are modulated by $1 + 3j$. Calculate the channel frequency response on each subcarrier. Draw $|H_k^{(1)}|$ versus
+subcarrier index $k$ from 0 to 127. (10\%)}
+
+Every subcarrier is a pilot, so
+\begin{equation}
+    H_k^{(1)} = \frac{Y_k^{(1)}}{X_k^{(1)}}, \qquad
+    X_k^{(1)} = \begin{cases} 3 - j, & k \text{ even} \\ 1 + 3j, & k \text{ odd} \end{cases}, \qquad k = 0, \ldots, 127.
+\end{equation}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{q3a.pdf}
+    \caption{$|H_k^{(1)}|$ for $k = 0 \sim 127$}
+\end{figure}
+
+$|H_k^{(1)}|$ ranges from 0.4135 (near $k = 95$) to 1.5462 (near $k = 43$). Without noise and with a known symbol on
+every subcarrier, $H_k^{(1)}$ is the exact channel response, so it serves as the reference for (b) and (c).
+
+\section{(b) Channel Response from OFDMRx2 with Linear Interpolation}
+
+\question{For OFDMRx2, the data at subcarrier index $4u$ is $X_{4u} = 1 - 3j$ ($0 \le 4u \le 127$), and the data at
+subcarrier index $4u + 2$ is $X_{4u+2} = 3 - j$ ($0 \le 4u + 2 \le 127$). The remaining subcarriers carry zero. Now, use
+linear interpolation to interpolate the channel response at null subcarriers. Draw $|H_k^{(2)}|$ versus subcarrier
+index $k$ from 0 to 126. (10\%)}
+
+The pilots are on the even subcarriers and the odd subcarriers are null:
+\begin{equation}
+    H_k^{(2)} = \begin{cases}
+        Y_k^{(2)}/X_k^{(2)}, & k = 0, 2, \ldots, 126 \\[2pt]
+        \tfrac{1}{2}\big(H_{k-1}^{(2)} + H_{k+1}^{(2)}\big), & k = 1, 3, \ldots, 125
+    \end{cases}
+\end{equation}
+Subcarrier 127 has no pilot on its right side, which is why the range ends at $k = 126$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{q3b.pdf}
+    \caption{$|H_k^{(2)}|$ for $k = 0 \sim 126$: Pilots (filled), Interpolated (open), and $|H_k^{(1)}|$ (gray)}
+\end{figure}
+
+On the pilots, $H_k^{(2)}$ equals $H_k^{(1)}$ up to $3.1 \times 10^{-16}$. On the odd subcarriers the interpolation
+error is at most $|H_k^{(2)} - H_k^{(1)}| = 0.0195$. The time-domain OFDMRx1 is non-zero on 8 consecutive samples per
+impulse, so the channel has about 8 taps and $H_k$ is smooth but not linear in $k$. Linear interpolation misses the
+curvature, and the error is largest where $|H_k|$ bends most, e.g.\ around the peak at $k \approx 113$.
+
+\section{(c) Equalization of OFDMRx3}
+
+\question{Now, please use $H_k^{(1)}$ and $H_k^{(2)}$ to equalize the received signal OFDMRx3 and draw the equalized
+complex values $\hat Z_k^{(3,1)} = Y_k^{(3)}/H_k^{(1)}$ and $\hat Z_k^{(3,2)} = Y_k^{(3)}/H_k^{(2)}$ on the complex
+plane for $k = 0, 1, \ldots, 126$. (10\%)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{q3c.pdf}
+    \caption{Equalized OFDMRx3 with $H_k^{(1)}$ (left) and $H_k^{(2)}$ (right), $k = 0 \sim 126$}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Equalization Quality, $k = 0 \sim 126$}
+\setlength{\tabcolsep}{12pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{cccc}
+\toprule
+ & Max distance to nearest 16-QAM point & EVM & Decision errors vs.\ $\hat Z^{(3,1)}$ \\
+\midrule
+$\hat Z_k^{(3,1)}$ & 0.0000 & 0.00\% & -- \\
+$\hat Z_k^{(3,2)}$ & 0.0653 & 0.60\% & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With $H_k^{(1)}$ every point falls exactly on the 16-QAM grid $\{\pm 1, \pm 3\} + j\{\pm 1, \pm 3\}$, since
+$H_k^{(1)}$ is the exact channel. With $H_k^{(2)}$ the points on even subcarriers are still exact, and the points on
+odd subcarriers are slightly scaled and rotated by the interpolation error from (b). The largest deviation is 0.0653,
+far below the decision distance of 1, so hard decisions on $\hat Z_k^{(3,2)}$ agree with those on $\hat Z_k^{(3,1)}$ on
+all 127 subcarriers.
+
+\newpage
+
+% ─────────────────────────────────────────────
+\chapter{AI Tool Disclosure}
+\label{ch:ai}
+% ─────────────────────────────────────────────
+\question{Please disclose how you use AI tools and its version.}
+
+I used \textbf{Claude Opus 5.5} to help with this homework in the following four parts:
+\begin{enumerate}[label=(\arabic*)]
+    \item Understanding the homework specification.
+    \item Assisting with the MATLAB code.
+    \item Plotting the figures.
+    \item Writing this \LaTeX{} report.
+\end{enumerate}
+
+\end{document}
