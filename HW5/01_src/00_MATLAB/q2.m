@@ -40,13 +40,11 @@ q = Lh - 1;
 g2 = zc_corr(z{2}, s, N, M, q);
 h = g2(q + 1 + (0:Lh-1));
 
-fh = new_fig('q2b', [900 420]);
+fh = new_fig('q2b', [560 420]);         % half-width figure, placed next to the h_r table in the report
 stem(1:M, abs(g2), 'filled', 'Color', p.blue, 'MarkerSize', 3); hold on;
 stem(q + 1 + (0:Lh-1), abs(h), 'filled', 'Color', p.red, 'MarkerSize', 5);
-for r = 0:Lh-1
-    text(q + 1 + r, abs(h(r + 1)) + 0.04, sprintf('$h_%d$', r), 'Color', p.red, ...
-        'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom');
-end
+text(q + Lh + 2, max(abs(h)), sprintf('$h_0 \\sim h_3$ ($m = %d \\sim %d$)', q + 1, q + Lh), ...
+    'Color', p.red, 'VerticalAlignment', 'middle');
 xlim([0 M + 1]); ylim([0 2]);
 xlabel('$m$'); ylabel('$|g_2[m]|$');
 title(sprintf('Design 2, $q = %d$', q));

@@ -66,13 +66,17 @@
 \AfterEndEnvironment{figure}{\vspace{2pt}}
 \AfterEndEnvironment{table}{\vspace{-6pt}}
 
-% Question box: \question{text}
+% Question box: \question{text}, kept in one unbreakable box so it never splits across pages
 \newcommand{\question}[1]{%
-    \hrule
-    \vspace{0.2cm}
-    #1
-    \vspace{0.2cm}
-    \hrule
+    \par\noindent
+    \begin{minipage}{\linewidth}
+        \setlength{\parskip}{4pt}
+        \hrule
+        \vspace{0.2cm}
+        #1\par
+        \vspace{0.2cm}
+        \hrule
+    \end{minipage}\par
     \vspace{0.5cm}
 }
 
@@ -160,11 +164,10 @@ $\Delta f\,T_s = \epsilon/N$, the received signal is
     y_n = x_n\, e^{j2\pi\epsilon n/N}, \qquad n = 1, \ldots, 640,
 \end{equation}
 and $y_n = 0$ outside this range. Both settings below use the same estimator
-\begin{equation}
-    c(n) = \sum_{r=0}^{R-1} y_{n-r}\,y^*_{n-r-L}, \qquad \Phi_{DC}(n) = |c(n)|, \qquad
-    \hat n_{DC} = \arg\max_n \Phi_{DC}(n), \qquad
-    \hat\epsilon = \frac{N}{2\pi L}\,\angle c(\hat n_{DC}).
-\end{equation}
+\begin{gather}
+    c(n) = \sum_{r=0}^{R-1} y_{n-r}\,y^*_{n-r-L}, \qquad \Phi_{DC}(n) = |c(n)|, \\
+    \hat n_{DC} = \arg\max_n \Phi_{DC}(n), \qquad \hat\epsilon = \frac{N}{2\pi L}\,\angle c(\hat n_{DC}).
+\end{gather}
 The script evaluates $c(n)$ as a length-$R$ moving sum of $y_n y^*_{n-L}$, for $n = 1, \ldots, 640 + R$ so that the
 trailing edge is visible.
 
@@ -176,7 +179,7 @@ $\hat n_{DC} = \arg\max \Phi_{DC}(n)$, what's the result? (5\%)}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\linewidth]{q1a.pdf}
+    \includegraphics[width=0.72\linewidth]{q1a.pdf}
     \caption{$\Phi_{DC}(n)$ for $R = 96$, $L = 64$}
 \end{figure}
 
@@ -211,7 +214,7 @@ $\Phi_{DC}(m)$. If a decision is made according to $\hat n_{DC} = \arg\max \Phi_
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\linewidth]{q1c.pdf}
+    \includegraphics[width=0.72\linewidth]{q1c.pdf}
     \caption{$\Phi_{DC}(n)$ for $R = 128$, $L = 32$}
 \end{figure}
 
@@ -303,7 +306,7 @@ equal to the true CFO.
 \newpage
 
 % ─────────────────────────────────────────────
-\chapter{Q2 — Channel Estimation with a Zadoff-Chu Sequence}
+\chapter{Q2 — Zadoff-Chu Channel Estimation}
 % ─────────────────────────────────────────────
 \question{Assume that a Zadoff-Chu sequence with $N = 31$ and $u = 11$ is used in the long preamble. User data contains
 uniformly-distributed random variables from $\{+1, -1\}$. Then, the transmitted signals propagate through a multi-path
@@ -331,16 +334,16 @@ received signal $z_{m,v}$ (= RxSignal $v$) for $m = 1, 2, \ldots$, write a progr
 Show the magnitude of two correlation outputs for $m = 1, 2, \ldots, 70$ and $q = 0$. (10\%)}
 
 The script builds the $70 \times 31$ matrix of windows $z_{m+p,v}$ and multiplies it by the vector $s^*_{p+q}/N$.
+Figure~\ref{fig:q2a} shows the result. Both designs show large values at $m = 1 \sim 4$. Design 2 is exactly 0 for
+$m = 5 \sim 31$ and has a second group at $m = 32 \sim 35$. For $m \ge 36$ both outputs correlate the ZC sequence with
+random data, giving noise-like values.
 
-\begin{figure}[H]
+\begin{figure}[t]
     \centering
     \includegraphics[width=0.9\linewidth]{q2a.pdf}
     \caption{$|g_1[m]|$ and $|g_2[m]|$ for $m = 1 \sim 70$, $q = 0$ (red: outputs that equal a channel tap exactly)}
     \label{fig:q2a}
 \end{figure}
-
-Both designs show large values at $m = 1 \sim 4$. Design 2 is exactly 0 for $m = 5 \sim 31$ and has a second group at
-$m = 32 \sim 35$. For $m \ge 36$ both outputs correlate the ZC sequence with random data, giving noise-like values.
 
 \section{(b) Correct Channel Coefficients}
 
@@ -407,30 +410,36 @@ output is exact only by chance. All design-1 outputs are wrong.
 \subsection{Proper $q$ and Channel Estimate}
 
 To get all four taps from design 2, every $m = q + 1 + r$, $r = 0, \ldots, 3$, must lie in $[4, 32]$, i.e.\
-$3 \le q \le 28$. I use $q = 3$, the smallest choice, so the taps appear in order at $m = 4 \sim 7$.
+$3 \le q \le 28$. I use $q = 3$, the smallest choice, so the taps appear in order at $m = 4 \sim 7$
+(Table~\ref{tab:q2h} and Figure~\ref{fig:q2b}).
 
+% Figure and table side by side
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\linewidth]{q2b.pdf}
-    \caption{$|g_2[m]|$ with $q = 3$; $g_2[4 \sim 7] = h_0 \sim h_3$}
+    \begin{minipage}[c]{0.56\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{q2b.pdf}
+        \captionof{figure}{$|g_2[m]|$ with $q = 3$; $g_2[4 \sim 7] = h_0 \sim h_3$}
+        \label{fig:q2b}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.41\linewidth}
+        \centering
+        \captionof{table}{Channel Estimate ($q = 3$)}
+        \label{tab:q2h}
+        \setlength{\tabcolsep}{5pt}
+        \renewcommand{\arraystretch}{1.2}
+        \begin{tabular}{cccc}
+        \toprule
+        Tap & $m$ & $h_r$ & $|h_r|$ \\
+        \midrule
+        $h_0$ & 4 & $+0.1609 - 0.9014j$ & 0.9157 \\
+        $h_1$ & 5 & $-0.6151 + 0.3481j$ & 0.7068 \\
+        $h_2$ & 6 & $-0.2390 + 0.9480j$ & 0.9776 \\
+        $h_3$ & 7 & $+0.6150 - 1.7299j$ & 1.8359 \\
+        \bottomrule
+        \end{tabular}
+    \end{minipage}
 \end{figure}
-
-\begin{table}[H]
-\centering
-\caption{Channel Estimate from Design 2, $q = 3$}
-\setlength{\tabcolsep}{14pt}
-\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{cccc}
-\toprule
-Tap & $m$ & $h_r$ & $|h_r|$ \\
-\midrule
-$h_0$ & 4 & $+0.1609 - 0.9014j$ & 0.9157 \\
-$h_1$ & 5 & $-0.6151 + 0.3481j$ & 0.7068 \\
-$h_2$ & 6 & $-0.2390 + 0.9480j$ & 0.9776 \\
-$h_3$ & 7 & $+0.6150 - 1.7299j$ & 1.8359 \\
-\bottomrule
-\end{tabular}
-\end{table}
 
 \textbf{Check.} The first 31 samples of design 1 and the first 62 samples of design 2 depend only on the preamble.
 Filtering the known preamble(s) with this $h$ reproduces those samples with a maximum error of $1.0 \times 10^{-13}$
@@ -439,7 +448,7 @@ for both designs, so the estimate is exact.
 \newpage
 
 % ─────────────────────────────────────────────
-\chapter{Q3 — Pilot-Based Channel Estimation and Equalization}
+\chapter{Q3 — Channel Estimation and Equalization}
 % ─────────────────────────────────────────────
 \question{\texttt{HW5-3-1.mat} contains three received time-domain OFDM waveforms of 160 samples (OFDMRx1, OFDMRx2,
 OFDMRx3). Among them, the first 32 samples are the cyclic prefix, and the remaining 128 samples are processed by FFT.
@@ -470,7 +479,7 @@ Every subcarrier is a pilot, so
 $|H_k^{(1)}|$ ranges from 0.4135 (near $k = 95$) to 1.5462 (near $k = 43$). Without noise and with a known symbol on
 every subcarrier, $H_k^{(1)}$ is the exact channel response, so it serves as the reference for (b) and (c).
 
-\section{(b) Channel Response from OFDMRx2 with Linear Interpolation}
+\section{(b) Interpolated Channel Response from OFDMRx2}
 
 \question{For OFDMRx2, the data at subcarrier index $4u$ is $X_{4u} = 1 - 3j$ ($0 \le 4u \le 127$), and the data at
 subcarrier index $4u + 2$ is $X_{4u+2} = 3 - j$ ($0 \le 4u + 2 \le 127$). The remaining subcarriers carry zero. Now, use
@@ -513,7 +522,7 @@ plane for $k = 0, 1, \ldots, 126$. (10\%)}
 \centering
 \caption{Equalization Quality, $k = 0 \sim 126$}
 \setlength{\tabcolsep}{12pt}
-\renewcommand{\arraystretch}{1.2}
+\renewcommand{\arraystretch}{1.5}
 \begin{tabular}{cccc}
 \toprule
  & Max distance to nearest 16-QAM point & EVM & Decision errors vs.\ $\hat Z^{(3,1)}$ \\
